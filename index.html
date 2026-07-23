@@ -125,7 +125,7 @@ body.dark .item-memo-inp{color:#555;border-top-color:#333}
   <div class="cards">
     <div class="card"><div class="lbl">총 항목</div><div class="val" id="c-total">0</div></div>
     <div class="card"><div class="lbl">완료</div><div class="val" id="c-done">0</div></div>
-    <div class="card"><div class="lbl">예상금액</div><div class="val" id="c-price">0</div></div>
+    <div class="card"><div class="lbl">총 수량</div><div class="val" id="c-qty">0</div></div>
   </div>
   <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
   <div class="prog-text" id="prog-text">0 / 0 완료</div>
@@ -135,7 +135,7 @@ body.dark .item-memo-inp{color:#555;border-top-color:#333}
     <div class="cat-row" id="cat-row"></div>
     <div class="form-row">
       <input id="inp-name" placeholder="상품명 (예: 양배추)" onkeydown="if(event.key==='Enter')addItem()">
-      <input id="inp-price" type="number" placeholder="금액" onkeydown="if(event.key==='Enter')addItem()">
+      <input id="inp-qty" type="number" placeholder="수량" min="1" style="text-align:center" onkeydown="if(event.key==='Enter')addItem()">
       <button class="btn-add" onclick="addItem()">+</button>
     </div>
     <div class="badge-msg" id="add-badge"></div>
@@ -214,7 +214,7 @@ var HISTORY_KEY = 'shopping_history_v1';
 var BADGE_KEY   = 'shopping_badges_v1';
 var DARK_KEY    = 'shopping_dark_v1';
 
-var CATS = ['🥬 채소', '🍎 과일', '🥩 육류', '🐟 해산물', '🥛 유제품', '🧂 양념', '🍜 가공식품', '🧴 생필품', '🍫 간식'];
+var CATS = ['🥬 채소', '🍎 과일', '🥩 육류', '🐟 해산물', '🥛 유제품', '🧂 양념', '🍜 가공식품', '🧴 생필품', '🧹 청소용품', '🍫 간식'];
 var curCat = CATS[0];
 
 // ===== 데이터 =====
@@ -304,13 +304,13 @@ function selectCat(containerId, cat){
 // ===== 아이템 추가 =====
 function addItem(){
   var name = document.getElementById('inp-name').value.trim();
-  var price = +document.getElementById('inp-price').value || 0;
+  var qty = +document.getElementById('inp-qty').value || 1;
   if(!name){ toast('상품명을 입력해주세요!'); return; }
-  var item = {id: Date.now()+'', name:name, cat:curCat, price:price, done:false, addedAt: Date.now()};
+  var item = {id: Date.now()+'', name:name, cat:curCat, qty:qty, done:false, addedAt: Date.now()};
   items.push(item);
   save();
   document.getElementById('inp-name').value='';
-  document.getElementById('inp-price').value='';
+  document.getElementById('inp-qty').value='';
   badge('add-badge','✓ 추가됨');
   renderList();
   renderStats();
@@ -363,11 +363,11 @@ function renderList(){
   var filteredItems=(listFilter==='all')?items:items.filter(function(i){return i.cat===listFilter;});
   var total = items.length;
   var done = items.filter(function(i){return i.done;}).length;
-  var totalPrice = items.reduce(function(s,i){return s+(i.price||0);},0);
+  var totalQty = items.filter(function(i){return !i.done;}).reduce(function(s,i){return s+(i.qty||1);},0);
 
   document.getElementById('c-total').textContent = total;
   document.getElementById('c-done').textContent = done;
-  document.getElementById('c-price').textContent = totalPrice ? totalPrice.toLocaleString('ja-JP')+'엔' : '0';
+  var qEl=document.getElementById('c-qty');if(qEl)qEl.textContent=totalQty||0;
   document.getElementById('prog-bar').style.width = total>0 ? (done/total*100)+'%' : '0%';
   document.getElementById('prog-text').textContent = done+' / '+total+' 완료';
 
@@ -571,14 +571,15 @@ function showBadgeInfo(label){
 
 // ===== 빠른 추가 항목 =====
 var QUICK_ITEMS = {
-  '🥬 채소':['양배추','당근','감자','양파','시금치','브로콜리','오이','토마토'],
+  '🥬 채소':['양배추','당근','감자','양파','시금치','브로콜리','오이','토마토','대파','부추','쪽파'],
   '🍎 과일':['사과','바나나','오렌지','포도','딸기','귤','키위'],
   '🥩 육류':['닭가슴살','돼지고기','소고기','베이컨','햄'],
   '🐟 해산물':['연어','고등어','새우','참치캔','오징어'],
   '🥛 유제품':['우유','요거트','치즈','버터','두부','달걀'],
-  '🧂 양념':['간장','된장','고추장','소금','설탕','올리브오일','참기름'],
+  '🧂 양념':['간장','된장','고추장','소금','설탕','올리브오일','참기름','맛술','식초','전분','고춧가루'],
   '🍜 가공식품':['라면','즉석밥','냉동만두','파스타','통조림'],
-  '🧴 생필품':['세제','샴푸','린스','화장지','치약','비누'],
+  '🧴 생필품':['샴푸','린스','치약','두루마리휴지','물티슈','키친타올','티슈','손세정제'],
+  '🧹 청소용품':['세탁세제','주방세제','락스','욕실세정제','변기세제','쓰레기봉투','고무장갑'],
   '🍫 간식':['초콜릿','과자','아이스크림','젤리','견과류'],
 };
 
